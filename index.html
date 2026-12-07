@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f6fa">
+  <title>My Tasks — To-do List</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6fa;
+      --surface: #fff;
+      --text: #20243a;
+      --muted: #85899d;
+      --line: #eceef4;
+      --accent: #6c63ff;
+      --accent-dark: #554be5;
+      --danger: #dc5364;
+      --shadow: 0 18px 55px rgba(34, 39, 75, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 18px;
+      background: radial-gradient(ellipse at 50% 0%, #e9e9ff 0, var(--bg) 48%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    .app { width: min(100%, 600px); margin: 0 auto; }
+    .heading { margin: 0 0 24px; text-align: center; }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -.06em; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); }
+    .card { overflow: hidden; border: 1px solid rgba(255,255,255,.8); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+    .composer { display: flex; gap: 10px; padding: 20px; border-bottom: 1px solid var(--line); }
+    .composer input { flex: 1; min-width: 0; padding: 13px 15px; border: 1px solid #e5e7ef; border-radius: 11px; outline: none; color: var(--text); }
+    .composer input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,.13); }
+    .add-button { flex: 0 0 auto; padding: 0 19px; border: 0; border-radius: 11px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; transition: background .15s, transform .15s; }
+    .add-button:hover { background: var(--accent-dark); }
+    .add-button:active { transform: scale(.97); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 20px; border-bottom: 1px solid var(--line); }
+    .filters { display: flex; flex-wrap: wrap; gap: 5px; }
+    .filter-button, .clear-button { padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: .86rem; cursor: pointer; }
+    .filter-button:hover, .clear-button:hover { background: #f3f2ff; color: var(--accent); }
+    .filter-button[aria-pressed="true"] { background: #efeeff; color: var(--accent-dark); font-weight: 700; }
+    .clear-button { flex: 0 0 auto; color: var(--danger); }
+    .list { margin: 0; padding: 4px 20px; list-style: none; }
+    .task { display: flex; align-items: center; gap: 12px; min-height: 62px; border-bottom: 1px solid var(--line); animation: appear .18s ease-out; }
+    .task:last-child { border-bottom: 0; }
+    @keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .task-check { display: grid; flex: 0 0 22px; width: 22px; height: 22px; place-items: center; border: 2px solid #d5d7e3; border-radius: 50%; background: #fff; color: #fff; cursor: pointer; }
+    .task-check:hover { border-color: var(--accent); }
+    .task-check[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); }
+    .task-check[aria-pressed="true"]::after { content: "✓"; font-size: 13px; font-weight: 800; }
+    .task-text { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+    .task.completed .task-text { color: #a3a6b5; text-decoration: line-through; }
+    .delete-button { width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: #a3a6b5; font-size: 1.25rem; cursor: pointer; }
+    .delete-button:hover { background: #fff0f1; color: var(--danger); }
+    .empty { padding: 45px 20px; color: var(--muted); text-align: center; }
+    .empty-icon { display: block; margin-bottom: 10px; font-size: 2rem; }
+    .footer { display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
+    .storage-note { margin: 15px 0 0; color: var(--muted); font-size: .82rem; text-align: center; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 420px) {
+      body { padding: 30px 12px; }
+      .composer, .toolbar, .list { padding-right: 14px; padding-left: 14px; }
+      .add-button { padding: 0 13px; }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .clear-button { align-self: flex-end; margin-top: -6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="heading">
+      <p class="eyebrow">A little more focus</p>
+      <h1>My Tasks</h1>
+      <p class="subtitle">Make space for what matters today.</p>
+    </header>
+
+    <section class="card" aria-label="To-do list">
+      <form class="composer" id="taskForm">
+        <label class="sr-only" for="taskInput">Add a task</label>
+        <input id="taskInput" type="text" placeholder="What needs to get done?" maxlength="240" autocomplete="off" required>
+        <button class="add-button" type="submit">Add task</button>
+      </form>
+      <div class="toolbar">
+        <nav class="filters" aria-label="Filter tasks">
+          <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter-button" type="button" data-filter="active" aria-pressed="false">Active</button>
+          <button class="filter-button" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+        </nav>
+        <button class="clear-button" id="clearCompleted" type="button">Clear completed</button>
+      </div>
+      <ul class="list" id="taskList" aria-live="polite" aria-relevant="additions removals text"></ul>
+      <div class="empty" id="emptyState" hidden>
+        <span class="empty-icon" aria-hidden="true">✦</span>
+        <span id="emptyMessage">Nothing here yet. Add your first task above.</span>
+      </div>
+      <footer class="footer">
+        <span id="taskCount">0 tasks left</span>
+        <span id="completedCount">0 completed</span>
+      </footer>
+    </section>
+    <p class="storage-note">Your tasks are saved on this device automatically.</p>
+    <p class="sr-only" id="statusMessage" role="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'my-tasks-v1';
+      const form = document.getElementById('taskForm');
+      const input = document.getElementById('taskInput');
+      const list = document.getElementById('taskList');
+      const emptyState = document.getElementById('emptyState');
+      const emptyMessage = document.getElementById('emptyMessage');
+      const count = document.getElementById('taskCount');
+      const completedCount = document.getElementById('completedCount');
+      const statusMessage = document.getElementById('statusMessage');
+      const filterButtons = [...document.querySelectorAll('.filter-button')];
+      let filter = 'all';
+      let tasks = loadTasks();
+
+      function loadTasks() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          if (!Array.isArray(stored)) return [];
+          return stored.filter(task => task && typeof task.id === 'string' && typeof task.text === 'string')
+            .map(task => ({ id: task.id, text: task.text, completed: Boolean(task.completed) }));
+        } catch (error) {
+          return [];
+        }
+      }
+
+      function saveTasks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        } catch (error) {
+          statusMessage.textContent = 'Could not save tasks. Check your browser storage settings.';
+        }
+      }
+
+      function render() {
+        const visibleTasks = tasks.filter(task => filter === 'all' || (filter === 'active' ? !task.completed : task.completed));
+        list.replaceChildren();
+        visibleTasks.forEach(task => {
+          const item = document.createElement('li');
+          item.className = `task${task.completed ? ' completed' : ''}`;
+
+          const toggle = document.createElement('button');
+          toggle.className = 'task-check';
+          toggle.type = 'button';
+          toggle.setAttribute('aria-label', `${task.completed ? 'Mark as active' : 'Complete'}: ${task.text}`);
+          toggle.setAttribute('aria-pressed', String(task.completed));
+          toggle.addEventListener('click', () => {
+            tasks = tasks.map(current => current.id === task.id ? { ...current, completed: !current.completed } : current);
+            saveTasks();
+            render();
+          });
+
+          const text = document.createElement('span');
+          text.className = 'task-text';
+          text.textContent = task.text;
+
+          const remove = document.createElement('button');
+          remove.className = 'delete-button';
+          remove.type = 'button';
+          remove.textContent = '×';
+          remove.setAttribute('aria-label', `Delete: ${task.text}`);
+          remove.addEventListener('click', () => {
+            tasks = tasks.filter(current => current.id !== task.id);
+            saveTasks();
+            render();
+            statusMessage.textContent = 'Task deleted.';
+          });
+
+          item.append(toggle, text, remove);
+          list.append(item);
+        });
+
+        const activeTotal = tasks.filter(task => !task.completed).length;
+        const doneTotal = tasks.length - activeTotal;
+        count.textContent = `${activeTotal} ${activeTotal === 1 ? 'task' : 'tasks'} left`;
+        completedCount.textContent = `${doneTotal} completed`;
+        emptyState.hidden = visibleTasks.length > 0;
+        if (filter === 'active') emptyMessage.textContent = 'You’re all caught up. No active tasks!';
+        else if (filter === 'completed') emptyMessage.textContent = 'No completed tasks yet.';
+        else emptyMessage.textContent = 'Nothing here yet. Add your first task above.';
+        filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        tasks.unshift({ id: (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`, text, completed: false });
+        saveTasks();
+        filter = 'all';
+        input.value = '';
+        render();
+        statusMessage.textContent = 'Task added.';
+        input.focus();
+      });
+
+      filterButtons.forEach(button => button.addEventListener('click', () => {
+        filter = button.dataset.filter;
+        render();
+      }));
+
+      document.getElementById('clearCompleted').addEventListener('click', () => {
+        const previousLength = tasks.length;
+        tasks = tasks.filter(task => !task.completed);
+        if (tasks.length !== previousLength) {
+          saveTasks();
+          render();
+          statusMessage.textContent = 'Completed tasks cleared.';
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
